@@ -19,7 +19,7 @@ pub(crate) fn header_at(dpi: i32, show_mini: bool, x: i32, y: i32) -> Option<Nav
 
 pub(super) fn labels(ink: &mut Ink, lg: RECT, mini: Option<RECT>, dpi: i32, t: &Theme) {
     let p = |v: i32| v * dpi / 96;
-    ink.icon(17.0, "\u{E713}", RECT { left: lg.left + p(10), top: lg.top + p(12), right: lg.left + p(42), bottom: lg.top + p(44) }, rgb(255, 255, 255), DT_CENTER);
+    ink.icon(17.0, "\u{E713}", RECT { left: lg.left + p(10), top: lg.top + p(12), right: lg.left + p(42), bottom: lg.top + p(44) }, t.on_accent, DT_CENTER);
     if let Some(rect) = mini { mini_label(ink, rect, dpi, t); }
     let tx = lg.left + p(48);
     ink.bold(14.0, t!("Параметры", "Settings", ar: "الإعدادات", ja: "設定", pt: "Configurações", zh: "设置", es: "Configuración", de: "Einstellungen", fr: "Paramètres", tr: "Ayarlar", tw: "設定", ko: "설정", uk: "Параметри"), RECT { left: tx, top: lg.top + p(9), right: lg.right - p(8), bottom: lg.top + p(29) }, t.fg, DT_LEFT);
