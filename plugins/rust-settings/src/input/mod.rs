@@ -147,6 +147,7 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 hotspot::set(!on, ping);
             }
         }
+        Op::OtherFileManager => default_apps::switch_file_manager(_hwnd),
         Op::PictureScreen => backdrop::next(),
         Op::LiveScreen | Op::LiveVolume | Op::LiveSpeed | Op::LiveFit | Op::LivePause => live::change(op),
         Op::DeskColor => wall::pick_color(_hwnd),

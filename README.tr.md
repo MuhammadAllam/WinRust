@@ -207,6 +207,8 @@ Ayrıca çubukta çalan parçayı gösteren [View Bar Spotify](plugins/view-bar-
 
 Sekmeli dosya yöneticisini ve masaüstünü sağlar. Sol bölmede Geri Dönüşüm Kutusu, WSL ve OneDrive bulunur. Klasörleri Terminal’de veya VS Code’da açabilir, tüm klasörleri tek pencerede toplayabilir, telefonla bilgisayar arasında dosya kopyalayabilirsiniz. F11 tam ekranı açar. Ctrl+Y geri alınan işlemi yineler. Dosyalar arka planda Geri Dönüşüm Kutusu’na taşınır. `\\server` ile paylaşımları listeleyebilir, ağ klasörlerini sabitleyebilir masaüstü simge düzenlerini kaydedip geri yükleyebilir, sağ tuşla sürükleme menüsünü (Geri Dönüşüm Kutusu ve yürütülebilir dosyalar için onaylı) ve kilitli sürücülerde BitLocker kilit açma istemini kullanabilirsiniz.
 
+Klasörler seçtiğiniz bir dosya yöneticisinde de açılabilir: **Ayarlar → Varsayılan uygulamalar → Dosya yöneticisi** (varsayılan olarak kapalı).
+
 **topbar gerektirir.** Klasör ve sürücüler rust-explorer ile açılır. **Explorer artık Windows kabuğu olarak çalışmaz.** topbar çalışmayı durdurursa Explorer kendiliğinden geri gelir. Yeni kurulumlarda özgün değerler yedeklenebiliyorsa InventorySvc ve DoSvc hizmetlerinin başlangıç ayarlarıyla svchost gruplama eşiği değiştirilir.
 
 - Yerleşik kopyalama aracı SSD’lerde birden çok dosyayı eş zamanlı, büyük dosyaları arabelleksiz kopyalar. İlerleme durum çubuğunda görünür.

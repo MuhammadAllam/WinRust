@@ -86,7 +86,7 @@ pub(super) unsafe fn tip_text(h: i32) -> String {
                 Some(&w) if wins.len() > 1 => format!("{}  (+{})", win_title(w), wins.len() - 1),
                 Some(&w) => win_title(w),
                 None => PINS.with_borrow(|pins| pin.and_then(|i| pins.get(i)).map(|p| {
-                    if p.file_manager { file_manager::NAME.into() } else {
+                    if p.file_manager { file_manager::name() } else {
                         std::path::Path::new(&wstr_of(&p.lnk)).file_stem().unwrap_or_default().to_string_lossy().into()
                     }
                 }).unwrap_or_default()),

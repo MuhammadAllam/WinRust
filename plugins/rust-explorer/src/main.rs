@@ -128,6 +128,7 @@ fn main() {
         return;
     }
     let desktop = winrust_common::launch::args().nth(1).as_deref() == Some("--desktop");
+    if !desktop && let Some(exe) = winrust_common::external_file_manager() && hand_to(&exe, bin) { return; }
     if !desktop && !bin && startup::forward_file_window() { return; }
     let _desktop_guard = if desktop {
         match claim_desktop_instance() {

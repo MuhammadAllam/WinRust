@@ -51,7 +51,7 @@ pub(super) unsafe fn app_menu_on(hwnd: HWND, h: i32, on: Option<(i32, HWND, bool
     // a window that names its own app (one exe with several tools, such as wintools) shows that name, not the exe's
     let own_name = wins.first().map(|&w| unsafe { win_relaunch_name(w) }).unwrap_or_default();
     let name: String = if manager.is_some() {
-        file_manager::NAME.into()
+        file_manager::name()
     } else if !own_name.is_empty() {
         own_name
     } else {

@@ -14,6 +14,17 @@ pub(super) fn replacement() -> Option<PathBuf> {
     INSTALLED.read().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
+fn is_rust_explorer(exe: &std::path::Path) -> bool {
+    exe.file_name().is_some_and(|name| name.eq_ignore_ascii_case("rust-explorer.exe"))
+}
+
+/// The label of the file manager's pin: the user's own file manager goes by its exe name.
+pub(super) fn name() -> String {
+    replacement().filter(|rx| !is_rust_explorer(rx))
+        .and_then(|rx| rx.file_stem().map(|n| n.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| NAME.into())
+}
+
 pub(super) fn set_replacement(exe: Option<PathBuf>) {
     *INSTALLED.write().unwrap_or_else(|e| e.into_inner()) = exe;
 }
@@ -24,8 +35,10 @@ fn default_rust_link(exe: &str, installed: &std::path::Path) -> bool {
     if key(&installed.to_string_lossy()) == exe {
         return true;
     }
+    // with another file manager chosen, the installed rust-explorer is an alias too: `installed` is not it
+    let other = (!is_rust_explorer(installed)).then_some(("ProgramFiles", r"rust-explorer\rust-explorer.exe"));
     [("LOCALAPPDATA", r"plugin-launcher\bin\rust-explorer.exe"), ("ProgramFiles", r"topbar\rust-explorer.exe")]
-        .iter().any(|(base, path)| std::env::var_os(base).is_some_and(|base| key(&PathBuf::from(base).join(path).to_string_lossy()) == exe))
+        .into_iter().chain(other).any(|(base, path)| std::env::var_os(base).is_some_and(|base| key(&PathBuf::from(base).join(path).to_string_lossy()) == exe))
 }
 
 /// The pin's icon can point at Explorer even for an unrelated namespace target. Read the actual
@@ -87,8 +100,9 @@ pub(super) unsafe fn target(path: &str, installed: &std::path::Path) -> Option<T
 }
 
 pub(super) unsafe fn window(w: HWND, exe: &str) -> bool {
-    if !std::path::Path::new(exe).file_name().is_some_and(|name| name.eq_ignore_ascii_case("rust-explorer.exe")) {
-        return false;
+    if !is_rust_explorer(std::path::Path::new(exe)) {
+        // the user's own file manager: its windows by their exe, whatever their class
+        return replacement().is_some_and(|rx| rx.to_string_lossy().eq_ignore_ascii_case(exe));
     }
     let mut class = [0; 32];
     let n = GetClassNameW(w, class.as_mut_ptr(), class.len() as i32).max(0) as usize;

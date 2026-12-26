@@ -15,6 +15,30 @@ pub(crate) fn bin_wanted() -> bool {
     winrust_common::launch::args().any(|a| a == "--bin") || namespace_target().is_some_and(|t| { let l = t.to_lowercase(); l.contains("645ff040-5081-101b-9f08-00aa002f954e") || l.ends_with("recyclebinfolder") })
 }
 
+/// The user's own file manager (see winrust-common) gets what this start would have shown in a window of ours. Every such
+/// window starts as a new process (the desktop, "Show in folder", taken-over Explorer windows), so all of them pass here.
+/// False: it did not start.
+pub(crate) fn hand_to(exe: &Path, bin: bool) -> bool {
+    let args = || winrust_common::launch::args().skip(1);
+    let full = |p: PathBuf| std::path::absolute(&p).unwrap_or(p);
+    // a zip named as such (double-click on the desktop) is opened, not selected in its folder
+    let zip = args().next().map(PathBuf::from).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && p.is_file());
+    let line = if bin {
+        "shell:RecycleBinFolder".to_string()
+    } else if let Some(zip) = zip {
+        format!("\"{}\"", full(zip).display())
+    } else if args().all(|a| a == "--new-window") {
+        String::new() // no folder asked for: where that file manager starts
+    } else {
+        match window_target() {
+            (dir, _) if this_pc(&dir) => THIS_PC.to_string(),
+            (dir, Some(name)) => classic::open_args(&dir, Some(&full(dir.join(name)))),
+            (dir, None) => classic::open_args(&full(dir), None),
+        }
+    };
+    winrust_common::launch::executable_cmdline(exe, &line) // unelevated even if we are not
+}
+
 pub(crate) fn focus_is_text_input(root: HWND) -> bool {
     unsafe {
         let focus = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetFocus();

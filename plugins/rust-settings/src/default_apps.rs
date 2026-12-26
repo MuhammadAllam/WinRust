@@ -74,6 +74,47 @@ pub(super) unsafe fn open(hwnd: HWND, app: &str) {
     unsafe { ShellExecuteW(hwnd, op.as_ptr(), uri.as_ptr(), null(), null(), SW_SHOWNORMAL) };
 }
 
+fn other_file_manager_on() -> Option<bool> {
+    Some(winrust_common::reg::get_dword(winrust_common::FILE_MANAGER_KEY, "UseFileManager") == Some(1))
+}
+
+/// Another program instead of rust-explorer for folders and "show in folder"; only where rust-explorer is installed.
+fn file_manager_rows() -> Vec<Row> {
+    if winrust_common::file_manager().is_none() {
+        return vec![];
+    }
+    let chosen = winrust_common::chosen_file_manager();
+    let name = match chosen.as_deref().filter(|exe| winrust_common::usable_file_manager(exe)).and_then(|exe| exe.file_stem()) {
+        Some(stem) => stem.to_string_lossy().into_owned(),
+        None => t!("Не выбрана", "Not chosen", ar: "لم يتم الاختيار", ja: "未選択", pt: "Não escolhido", zh: "未选择", es: "Sin elegir", de: "Nicht ausgewählt", fr: "Aucun", tr: "Seçilmedi", tw: "未選擇", ko: "선택 안 함", uk: "Не вибрано", cs: "Nevybráno", pl: "Nie wybrano").into(),
+    };
+    vec![
+        Row::Header(t!("Файловый менеджер", "File manager", ar: "مدير الملفات", ja: "ファイル マネージャー", pt: "Gerenciador de arquivos", zh: "文件管理器", es: "Administrador de archivos", de: "Dateimanager", fr: "Gestionnaire de fichiers", tr: "Dosya yöneticisi", tw: "檔案管理員", ko: "파일 관리자", uk: "Файловий менеджер", cs: "Správce souborů", pl: "Menedżer plików").into()),
+        Row::Switch(t!("Открывать папки в другом файловом менеджере", "Open folders in another file manager", ar: "فتح المجلدات في مدير ملفات آخر", ja: "別のファイル マネージャーでフォルダーを開く", pt: "Abrir pastas em outro gerenciador de arquivos", zh: "使用其他文件管理器打开文件夹", es: "Abrir carpetas en otro administrador de archivos", de: "Ordner in einem anderen Dateimanager öffnen", fr: "Ouvrir les dossiers dans un autre gestionnaire de fichiers", tr: "Klasörleri başka bir dosya yöneticisinde aç", tw: "使用其他檔案管理員開啟資料夾", ko: "다른 파일 관리자에서 폴더 열기", uk: "Відкривати теки в іншому файловому менеджері", cs: "Otevírat složky v jiném správci souborů", pl: "Otwieraj foldery w innym menedżerze plików").into(), other_file_manager_on, Op::OtherFileManager),
+        Row::Item(t!("Программа файлового менеджера…", "File manager program…", ar: "برنامج مدير الملفات…", ja: "ファイル マネージャーのプログラム…", pt: "Programa do gerenciador de arquivos…", zh: "文件管理器程序…", es: "Programa del administrador de archivos…", de: "Dateimanager-Programm …", fr: "Programme du gestionnaire de fichiers…", tr: "Dosya yöneticisi programı…", tw: "檔案管理員程式…", ko: "파일 관리자 프로그램…", uk: "Програма файлового менеджера…", cs: "Program správce souborů…", pl: "Program menedżera plików…").into(), name, Cmd::PickFileManager),
+    ]
+}
+
+/// Asks for the program; false when nothing usable was chosen.
+pub(super) fn pick_file_manager(hwnd: HWND) -> bool {
+    let Some(file) = sys::pick_file(hwnd, "*.exe\0*.exe") else { return false };
+    if !winrust_common::usable_file_manager(std::path::Path::new(&file)) {
+        note(t!("Выберите другую программу", "Choose a different program", ar: "اختر برنامجًا آخر", ja: "別のプログラムを選んでください", pt: "Escolha outro programa", zh: "请选择其他程序", es: "Elige otro programa", de: "Wähle ein anderes Programm", fr: "Choisissez un autre programme", tr: "Başka bir program seçin", tw: "請選擇其他程式", ko: "다른 프로그램을 선택하세요", uk: "Виберіть іншу програму", cs: "Vyberte jiný program", pl: "Wybierz inny program").into());
+        return false;
+    }
+    winrust_common::reg::set_text(winrust_common::FILE_MANAGER_KEY, "FileManager", &file)
+}
+
+/// Off removes the switch (the chosen program is remembered); on asks for a program first when there is none.
+pub(super) fn switch_file_manager(hwnd: HWND) {
+    use winrust_common::reg;
+    if other_file_manager_on() == Some(true) {
+        reg::delete_value(winrust_common::FILE_MANAGER_KEY, "UseFileManager");
+    } else if winrust_common::chosen_file_manager().is_some_and(|exe| winrust_common::usable_file_manager(&exe)) || pick_file_manager(hwnd) {
+        reg::set_dword(winrust_common::FILE_MANAGER_KEY, "UseFileManager", 1);
+    }
+}
+
 /// Every handler goes to the group it needs: needing setup first, then not installed, then already done.
 pub(super) fn rows() -> Vec<Row> {
     let wt = installed(r"wintools\wintools.exe"); // WinRust Notepad, WinRust Player and the redirects
@@ -121,6 +162,7 @@ pub(super) fn rows() -> Vec<Row> {
         rows.push(Row::Header(tf!("Уже настроено: {}", "Set up: {}", ar: "الإعداد: {}", ja: "設定済み: {}", pt: "Configurados: {}", zh: "已设置：{}", es: "Configurados: {}", de: "Eingerichtet: {}", fr: "Configurés\u{00a0}: {}", tr: "Ayarlanmış: {}", tw: "已設定：{}", ko: "설정됨: {}", uk: "Уже налаштовано: {}", pl: "Skonfigurowano: {}", good.len())));
         rows.extend(good);
     }
+    rows.extend(file_manager_rows());
     rows
 }
 

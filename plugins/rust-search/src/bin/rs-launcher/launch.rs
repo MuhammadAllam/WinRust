@@ -82,6 +82,11 @@ pub(crate) fn launch_row(mut p: String) -> bool {
         p = winrust_common::apps::program_path(id).unwrap_or(p);
     }
     unsafe {
+        if let Some(exe) = winrust_common::external_file_manager().filter(|_| std::path::Path::new(&p).is_dir())
+            && winrust_common::launch::executable_args(&exe, &[&p])
+        {
+            return true;
+        }
         if let Some(rx) = winrust_common::file_manager().filter(|_| std::path::Path::new(&p).is_dir())
             && std::process::Command::new(rx).arg(&p).spawn().is_ok()
         {

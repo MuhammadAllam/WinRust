@@ -210,10 +210,13 @@ pub(crate) fn hotkey_loop() {
         while winrust_common::msg::next(&mut m) {
             match (m.message == WM_HOTKEY).then_some(m.wParam) {
                 Some(1) => winrust_common::desktop::toggle_shortcut(), // primary-only when the user opted in
-                Some(2) => {
-                    let fm = find_explorer_exe().unwrap_or_else(|| "explorer.exe".into());
-                    let _ = quiet(fm).spawn();
-                }
+                Some(2) => match winrust_common::external_file_manager() {
+                    Some(exe) => { winrust_common::launch::executable_args(&exe, &[winrust_common::THIS_PC]); }
+                    None => {
+                        let fm = find_explorer_exe().unwrap_or_else(|| "explorer.exe".into());
+                        let _ = quiet(fm).spawn();
+                    }
+                },
                 _ => { TranslateMessage(&m); DispatchMessageW(&m); }
             }
         }

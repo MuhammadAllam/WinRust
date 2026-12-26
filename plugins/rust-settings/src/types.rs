@@ -120,6 +120,7 @@ pub(crate) enum Op {
     HotPass, // asks for the hotspot's password
     UiLang, // the language of every WinRust program
     MiniButton,
+    OtherFileManager, // on/off: another program opens folders instead of rust-explorer
     Look(u8), Aurora, Terminal, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
     Appearance(crate::look::Appearance),
     Gallery, // show or hide the standard WinRust styles below this row
@@ -183,6 +184,8 @@ pub(crate) enum Cmd {
     BarAction(u8),
     UiFont,
     ResetUiFont,
+    /// Asks for the program that opens folders instead of rust-explorer.
+    PickFileManager,
     /// Opens Windows Settings > Default apps on the page of this registered app; `true`: it is already the default.
     DefaultApps(String, bool),
     /// Defender's command line tool with these arguments.

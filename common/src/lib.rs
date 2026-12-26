@@ -112,17 +112,57 @@ pub fn file_manager() -> Option<PathBuf> {
     Some(PathBuf::from(launch::program_files_dir()).join(r"rust-explorer\rust-explorer.exe")).filter(|p| p.is_file())
 }
 
-/// Redirect Windows Explorer entry points only while the replacement is enabled.
-pub fn replacement_file_manager() -> Option<PathBuf> {
-    (reg::get_dword(r"HKCU\Software\rs-shell", "ReplaceExplorer") == Some(1)).then(file_manager).flatten()
+/// Where "another file manager" is kept, next to rust-explorer's own switches: `FileManager` (REG_SZ, the program) and
+/// `UseFileManager` (DWORD 1 = on; rust-settings, Default apps). Off by default.
+pub const FILE_MANAGER_KEY: &str = r"HKCU\Software\rs-shell";
+
+/// The program chosen as the file manager, whether or not it is switched on.
+pub fn chosen_file_manager() -> Option<PathBuf> {
+    reg::get_text(FILE_MANAGER_KEY, "FileManager").map(PathBuf::from)
 }
 
-/// "Show in folder": opens `path`'s folder with the file selected in the installed rust-explorer, else in Windows Explorer.
+/// A program that can take the folders: an exe that is there, and none of those that would hand them straight back.
+pub fn usable_file_manager(exe: &std::path::Path) -> bool {
+    let is = |name: &str| exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case(name));
+    exe.is_absolute() && exe.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) && exe.is_file()
+        && !["rust-explorer.exe", "rs-files.exe", "explorer.exe"].into_iter().any(is)
+}
+
+/// The file manager the user picked over rust-explorer, when that is switched on.
+pub fn external_file_manager() -> Option<PathBuf> {
+    if reg::get_dword(FILE_MANAGER_KEY, "UseFileManager") != Some(1) {
+        return None;
+    }
+    chosen_file_manager().filter(|exe| usable_file_manager(exe))
+}
+
+/// Explorer's own form for "open the folder with this file selected", the one other file managers understand too.
+pub fn select_argument(path: &str) -> String {
+    format!("/select,\"{path}\"")
+}
+
+/// What folders are opened with: the user's own file manager, else the installed rust-explorer.
+pub fn folder_manager() -> Option<PathBuf> {
+    external_file_manager().or_else(file_manager)
+}
+
+/// Redirect Windows Explorer entry points only while the replacement is enabled.
+pub fn replacement_file_manager() -> Option<PathBuf> {
+    (reg::get_dword(r"HKCU\Software\rs-shell", "ReplaceExplorer") == Some(1)).then(folder_manager).flatten()
+}
+
+/// "Show in folder": opens `path`'s folder with the file selected in the user's file manager or the installed rust-explorer,
+/// else in Windows Explorer.
 pub fn reveal(path: &str) {
     if path.trim().is_empty() {
         return;
     }
-    match file_manager() {
+    if let Some(exe) = external_file_manager()
+        && launch::executable_cmdline(&exe, &select_argument(path))
+    {
+        return;
+    }
+    match folder_manager() {
         Some(rx) => { launch::executable_args(&rx, &["--select", path]); }
         None => { launch::explorer_select(path); }
     }
@@ -135,9 +175,14 @@ pub fn is_this_pc_address(address: &str) -> bool {
         .iter().any(|known| address.eq_ignore_ascii_case(known))
 }
 
-/// Open the supported This PC address in the active replacement; leave other addresses alone.
+/// Open the supported This PC address in the active replacement (and the Recycle Bin in the user's own file manager);
+/// leave other addresses alone.
 pub fn open_this_pc(address: &str) -> bool {
-    is_this_pc_address(address) && replacement_file_manager().is_some_and(|exe| launch::executable_args(&exe, &[THIS_PC]))
+    if is_this_pc_address(address) {
+        return replacement_file_manager().is_some_and(|exe| launch::executable_args(&exe, &[THIS_PC]));
+    }
+    address.eq_ignore_ascii_case("shell:RecycleBinFolder")
+        && external_file_manager().is_some_and(|exe| launch::executable_args(&exe, &[address]))
 }
 
 /// The Windows build number (19045 = Windows 10 22H2, 22000 and up = Windows 11), read once. 0 if the registry will not say.

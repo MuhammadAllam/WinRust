@@ -33,6 +33,14 @@ impl Target {
     }
 
     pub fn launch(&self, executable: &Path, new_window: bool) -> bool {
+        if crate::external_file_manager().as_deref() == Some(executable) {
+            // another program: none of rust-explorer's own options
+            return match self {
+                Self::Default => crate::launch::executable_args(executable, &[]),
+                Self::Directory(path) => crate::launch::executable_args(executable, &[path]),
+                Self::Select(path) => crate::launch::executable_cmdline(executable, &crate::select_argument(path)),
+            };
+        }
         let mut args = match self {
             Self::Default => vec![],
             Self::Directory(path) => vec![path.as_str()],
