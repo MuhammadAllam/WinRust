@@ -17,19 +17,20 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
     unsafe {
         match msg {
             WM_DISPLAYCHANGE | WM_DEVICECHANGE | WM_SETTINGCHANGE => frame::forget_rate(),
-            WM_SIZE if wp as u32 == SIZE_MINIMIZED => {
+            WM_SIZE if !mini::active() && wp as u32 == SIZE_MINIMIZED => {
                 // There may be no final paint to stop the animation thread.
                 // Leave the display rollback countdown and operation timeouts alone.
                 frame::set_animating(hwnd, 60, false);
                 KillTimer(hwnd, 2);
                 PAUSED_POLL.set(true);
             }
-            WM_SIZE if PAUSED_POLL.replace(false) => {
+            WM_SIZE if !mini::active() && PAUSED_POLL.replace(false) => {
                 // Refresh once after restore. The handler restores its 4 s interval.
                 SetTimer(hwnd, 2, 50, None);
             }
             _ => {}
         }
+        if let Some(r) = mini::message(hwnd, msg, wp, lp) { return r; }
         if let Some(r) = chrome::message(hwnd, msg, wp, lp) {
             return r;
         }
@@ -231,7 +232,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             }
             winrust_common::touch::WM_GESTURE => on_gesture(hwnd, wp, lp),
             WM_TIMER if wp == 2 => on_refresh_timer(hwnd),
-            WM_TIMER => {
+            WM_TIMER if wp == 1 => {
                 // the countdown of an unconfirmed display change: at 0 it goes back by itself
                 if APP.with_borrow_mut(|a| (a.pending > 0).then(|| a.pending -= 1).is_some_and(|_| a.pending == 0)) {
                     finish_confirm(hwnd, false);
