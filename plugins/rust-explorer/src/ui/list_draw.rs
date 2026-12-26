@@ -285,9 +285,11 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             }
             let kind = if drives { drive_text(&name, 2) } else { type_text(&name, is_dir) };
             text(dc, &kind, rc(x[2] + sc(CELL_LEFT), pill.top, x[3] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
-            if cw[3] > 0 && (drives || size != SIZE_UNKNOWN) {
-                let value = if drives { drive_text(&name, 3) } else { size_text(size) };
-                text(dc, &value, size_cell(pill, cw[3]), dim, DT_RIGHT);
+            if cw[3] > 0 {
+                let value = if drives { Some(drive_text(&name, 3)) } else if size != SIZE_UNKNOWN {
+                    Some(size_text(size))
+                } else if is_dir { smart::preview(&name) } else { None };
+                if let Some(value) = value { text(dc, &value, size_cell(pill, cw[3]), dim, DT_RIGHT); }
             }
             SelectObject(dc, of);
             CDRF_SKIPDEFAULT as isize

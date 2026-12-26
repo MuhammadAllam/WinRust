@@ -237,14 +237,17 @@ pub(crate) fn maybe_auto_calc_folder_sizes(h: HWND, dir: &Path) {
     let thumbs = ST.with_borrow(|st| st.thumbs);
     let minimized = unsafe { IsIconic(h) != 0 };
     if should_auto_calc_folder_sizes(
-        auto_sizes_marker().exists(),
+        smart::enabled() || auto_sizes_marker().exists(),
         thumbs,
         minimized,
         ui::searching(),
         can_calc_folder_sizes(dir),
         is_drive_root(dir),
     ) {
-        super::size_watch::start(h, dir);
+        // The journal strategy validates on demand. Only the classic automatic
+        // counter needs the live watcher and its auto_sizes_marker readiness gate.
+        if smart::enabled() { calc_dir_folder_sizes(h, true, Some(AUTO_SIZE_MAX_DIRS)); }
+        else { super::size_watch::start(h, dir); }
     }
 }
 
